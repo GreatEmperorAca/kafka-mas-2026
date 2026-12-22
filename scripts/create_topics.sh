@@ -1,9 +1,31 @@
-#!/usr/bin/env sh
-# Korak 0: kreira topice orders i order-status (po 3 particije)
-# Pokretanje iz korena projekta: sh scripts/create_topics.sh
-for topic in orders order-status; do
-  docker exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server :9092 \
-    --create --if-not-exists --topic "$topic" --partitions 3
-done
-docker exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server :9092 --describe --topic orders
-docker exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server :9092 --describe --topic order-status
+
+#!/usr/bin/env bash
+
+CONTAINER="kafka"
+BROKER="localhost:9092"
+KAFKA_TOPICS="/opt/kafka/bin/kafka-topics.sh"
+
+echo "Creating SmartGarage topics..."
+
+docker exec "$CONTAINER" "$KAFKA_TOPICS" \
+  --bootstrap-server "$BROKER" \
+  --create --if-not-exists \
+  --topic parking-events \
+  --partitions 3 \
+  --replication-factor 1
+
+docker exec "$CONTAINER" "$KAFKA_TOPICS" \
+  --bootstrap-server "$BROKER" \
+  --create --if-not-exists \
+  --topic parking-dlq \
+  --partitions 1 \
+  --replication-factor 1
+
+echo ""
+echo "Verifying topics..."
+
+docker exec "$CONTAINER" "$KAFKA_TOPICS" \
+  --bootstrap-server "$BROKER" --list
+
+echo ""
+echo "SmartGarage topics setup completed!"
