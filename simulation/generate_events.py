@@ -3,7 +3,12 @@
 
 import argparse
 import random
+import sys
 import time
+from pathlib import Path
+
+# Dodavanje root direktorijuma projekta u Python import putanju
+sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from services.parking_producer import producer, publish_event
 
@@ -132,10 +137,13 @@ def main():
     if args.sessions < 1 or args.interval < 0:
         parser.error("Broj sesija mora biti pozitivan, a interval nenegativan.")
 
-    # Kreiranje liste svih parking mesta
+    # Sva parking mesta na raspolaganju
     available_spots = [
         (spot, floor) for floor, spots in PARKING_SPOTS.items() for spot in spots
     ]
+
+    # Evidencija trenutno zauzetih mesta
+    occupied_spots = {}
 
     random.shuffle(available_spots)
 
@@ -147,12 +155,28 @@ def main():
 
     try:
         for i in range(args.sessions):
-            # Biramo parking mesto
-            parking_spot, floor = random.choice(available_spots)
+            if not available_spots:
+                print("Nema slobodnih parking mesta!")
+                break
 
-            generate_parking_session(parking_spot, floor)
+            # Biramo isključivo slobodno parking mesto
+            index = random.randrange(len(available_spots))
+            parking_spot, floor = available_spots.pop(index)
+
+            # Evidentiramo zauzeto mesto
+            occupied_spots[parking_spot] = floor
+
+            try:
+                generate_parking_session(parking_spot, floor)
+
+            finally:
+                # Nakon završetka sesije mesto ponovo postaje slobodno
+                occupied_spots.pop(parking_spot, None)
+                available_spots.append((parking_spot, floor))
 
             print(f"\nZavršeno sesija: {i + 1}/{args.sessions}")
+            print(f"Zauzeta mesta: {len(occupied_spots)}")
+            print(f"Slobodna mesta: {len(available_spots)}")
 
             if i < args.sessions - 1:
                 time.sleep(args.interval)

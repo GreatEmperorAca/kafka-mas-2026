@@ -4,7 +4,7 @@
 import json
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from confluent_kafka import Producer
 
@@ -48,7 +48,7 @@ def publish_event(event_type, business_id, payload):
     event = {
         "event_id": str(uuid.uuid4()),
         "event_type": event_type,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "business_id": business_id,
         "payload": payload,
     }
@@ -65,22 +65,3 @@ def publish_event(event_type, business_id, payload):
     print(f"[PRODUCER] Kreiran događaj: {event_type} | Business ID: {business_id}")
 
     return event
-
-
-# Testiranje Producer aplikacije
-if __name__ == "__main__":
-    sample_event = publish_event(
-        event_type="PARKING_OCCUPIED",
-        business_id="A015",
-        payload={
-            "vehicle_id": "BG1234AB",
-            "floor": -1,
-            "parking_spot_id": "A015",
-            "vehicle_type": "car",
-        },
-    )
-
-    # Čekamo da sve poruke budu isporučene brokeru
-    producer.flush()
-
-    print("\nTest događaj uspešno poslat!")
